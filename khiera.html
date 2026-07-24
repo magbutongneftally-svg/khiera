@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Categorizer Game</title>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f0f4f8;
+        color: #333;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 0;
+        padding: 20px;
+    }
+
+    h1 {
+        color: #1a365d;
+        margin-bottom: 5px;
+    }
+
+    .instructions {
+        max-width: 600px;
+        text-align: center;
+        margin-bottom: 20px;
+        color: #4a5568;
+    }
+
+    #stats-bar {
+        display: flex;
+        gap: 30px;
+        font-size: 1.2rem;
+        font-weight: bold;
+        margin-bottom: 20px;
+        background: #ffffff;
+        padding: 10px 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    #card-container {
+        width: 100%;
+        max-width: 500px;
+        min-height: 120px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+    .card {
+        background: #2b6cb0;
+        color: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+        font-size: 1.2rem;
+        font-weight: bold;
+        text-align: center;
+        width: 80%;
+        transition: transform 0.2s, background-color 0.2s;
+    }
+
+    .categories {
+        display: flex;
+        gap: 20px;
+        width: 100%;
+        max-width: 800px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .bin {
+        flex: 1;
+        min-width: 220px;
+        background: #e2e8f0;
+        border: 2px dashed #cbd5e0;
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+    }
+
+    .bin:hover {
+        background: #cbd5e0;
+        border-color: #a0aec0;
+    }
+
+    .bin h2 {
+        font-size: 1.1rem;
+        color: #2d3748;
+        margin-top: 0;
+    }
+
+    #quiz-modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.6);
+        justify-content: center;
+        align-items: center;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        max-width: 500px;
+        width: 90%;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    .quiz-option {
+        display: block;
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        background: #edf2f7;
+        border: 1px solid #cbd5e0;
+        border-radius: 6px;
+        text-align: left;
+        cursor: pointer;
+        font-size: 0.95rem;
+    }
+
+    .quiz-option:hover {
+        background: #e2e8f0;
+    }
+
+    #game-over {
+        display: none;
+        text-align: center;
+    }
+
+    button.btn {
+        background: #319795;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        font-size: 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-top: 15px;
+    }
+
+    button.btn:hover {
+        background: #2e8540;
+    }
+</style>
+</head>
+<body>
+
+<h1>Software Categorizer Game</h1>
+<p class="instructions">Sort the software items from Chapter III into the correct software category[cite: 1]!</p>
+
+<div id="stats-bar">
+    <div>Score: <span id="score">0</span></div>
+    <div>Items Remaining: <span id="remaining">0</span></div>
+</div>
+
+<div id="game-area">
+    <div id="card-container">
+        <div id="card" class="card">Item Loading...</div>
+    </div>
+
+    <div class="categories">
+        <div class="bin" onclick="selectCategory('System Software')">
+            <h2>1. System Software</h2>
+            <p><small>Manages hardware & platform (e.g., OS, Drivers, Firmware, Language Processors)</small></p>
+        </div>
+        <div class="bin" onclick="selectCategory('Application Software')">
+            <h2>2. Application Software</h2>
+            <p><small>End-user specific tasks (e.g., Desktop, Mobile, Web Apps, SaaS, Enterprise)</small></p>
+        </div>
+        <div class="bin" onclick="selectCategory('Specialized Software')">
+            <h2>3. Specialized Software</h2>
+            <p><small>Industry/Advanced functions (e.g., Programming, DBMS, AI, Simulation, Embedded)</small></p>
+        </div>
+    </div>
+</div>
+
+<div id="game-over">
+    <h2>Game Completed!</h2>
+    <p>Your Final Score: <span id="final-score">0</span></p>
+    <button class="btn" onclick="restartGame()">Play Again</button>
+</div>
+
+<!-- Modal Quiz for bonus objective questions -->
+<div id="quiz-modal">
+    <div class="modal-content">
+        <h3>Bonus Security & Maintenance Check!</h3>
+        <p id="quiz-question">Question text goes here...</p>
+        <div id="quiz-options"></div>
+    </div>
+</div>
+
+<script>
+    // Data extracted directly from Chapter III PDF[cite: 1]
+    const items = [
+        // System Software
+        { name: "Operating Systems (Windows, macOS, Linux, Android)", category: "System Software" },
+        { name: "Device Drivers (Printer/Graphics Drivers)", category: "System Software" },
+        { name: "Firmware (Router/Camera embedded controls)", category: "System Software" },
+        { name: "Language Processors (Java/C++/Python Translators)", category: "System Software" },
+        
+        // Application Software
+        { name: "Desktop Apps (Microsoft Word, Excel, Photoshop)", category: "Application Software" },
+        { name: "Mobile Apps (Instagram, WhatsApp, MyFitnessPal)", category: "Application Software" },
+        { name: "Web Apps (Google Docs, Online Banking)", category: "Application Software" },
+        { name: "Enterprise Software (SAP ERP, Salesforce CRM)", category: "Application Software" },
+        { name: "Cloud-Based SaaS (Slack, Microsoft 365)", category: "Application Software" },
+        
+        // Specialized Software
+        { name: "Programming Software (VS Code, Code::Blocks, Compilers)", category: "Specialized Software" },
+        { name: "Database Management Systems (MySQL, Oracle)", category: "Specialized Software" },
+        { name: "Embedded Systems (Washing Machine/Medical Device Software)", category: "Specialized Software" },
+        { name: "Artificial Intelligence (Machine Learning, NLP, Predictive Analytics)", category: "Specialized Software" },
+        { name: "Simulation Software (Aviation, Healthcare, Engineering Models)", category: "Specialized Software" }
+    ];
+
+    const quizQuestions = [
+        {
+            q: "According to the PDF, what is a key objective of installing regular software updates and patches?",
+            options: [
+                "To fix vulnerabilities and protect against malware/cyber threats",
+                "To completely replace hardware components",
+                "To eliminate the need for an operating system",
+                "To convert desktop apps into mobile apps"
+            ],
+            answer: 0
+        },
+        {
+            q: "Which type of software is defined as embedded software controlling hardware functions (like in routers)?",
+            options: [
+                "Firmware",
+                "Enterprise Software",
+                "Web Application",
+                "DBMS"
+            ],
+            answer: 0
+        },
+        {
+            q: "What is the distinct objective of software maintenance mentioned in the chapter?",
+            options: [
+                "To maintain security, performance, reliability, and compatibility through regular updates",
+                "To sell as many licenses as possible to enterprise customers",
+                "To avoid using cloud-based SaaS tools",
+                "To replace system software with application software"
+            ],
+            answer: 0
+        }
+    ];
+
+    let currentItems = [];
+    let currentCard = null;
+    let score = 0;
+    let cardCount = 0;
+
+    function initGame() {
+        currentItems = [...items].sort(() => Math.random() - 0.5);
+        score = 0;
+        cardCount = currentItems.length;
+        document.getElementById("score").innerText = score;
+        document.getElementById("game-area").style.display = "block";
+        document.getElementById("game-over").style.display = "none";
+        nextCard();
+    }
+
+    function nextCard() {
+        document.getElementById("remaining").innerText = currentItems.length;
+        if (currentItems.length === 0) {
+            triggerQuiz();
+            return;
+        }
+        currentCard = currentItems.pop();
+        document.getElementById("card").innerText = currentCard.name;
+    }
+
+    function selectCategory(category) {
+        if (!currentCard) return;
+
+        if (currentCard.category === category) {
+            score += 10;
+            alert("Correct!");
+        } else {
+            alert(`Incorrect. "${currentCard.name}" belongs to ${currentCard.category}.`);
+        }
+        document.getElementById("score").innerText = score;
+
+        // Random chance to trigger maintenance quiz mid-game
+        if (Math.random() < 0.2 && quizQuestions.length > 0) {
+            triggerQuiz();
+        } else {
+            nextCard();
+        }
+    }
+
+    function triggerQuiz() {
+        if (quizQuestions.length === 0) {
+            if (currentItems.length === 0) endGame();
+            return;
+        }
+
+        const qObj = quizQuestions.pop();
+        document.getElementById("quiz-question").innerText = qObj.q;
+        const optionsDiv = document.getElementById("quiz-options");
+        optionsDiv.innerHTML = "";
+
+        qObj.options.forEach((opt, idx) => {
+            const btn = document.createElement("button");
+            btn.className = "quiz-option";
+            btn.innerText = opt;
+            btn.onclick = () => {
+                if (idx === qObj.answer) {
+                    score += 15;
+                    alert("Bonus Correct! +15 Points");
+                } else {
+                    alert("Incorrect choice.");
+                }
+                document.getElementById("score").innerText = score;
+                document.getElementById("quiz-modal").style.display = "none";
+                if (currentItems.length === 0) {
+                    endGame();
+                } else {
+                    nextCard();
+                }
+            };
+            optionsDiv.appendChild(btn);
+        });
+
+        document.getElementById("quiz-modal").style.display = "flex";
+    }
+
+    function endGame() {
+        document.getElementById("game-area").style.display = "none";
+        document.getElementById("game-over").style.display = "block";
+        document.getElementById("final-score").innerText = score;
+    }
+
+    function restartGame() {
+        location.reload();
+    }
+
+    // Start on load
+    initGame();
+</script>
+
+</body>
+</html>
